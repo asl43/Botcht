@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot IA Multifuncional</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #f8fafc;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --light: #ffffff;
+            --gray: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* Botão Flutuante */
+        .chat-toggle {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 35px rgba(37, 99, 235, 0.4);
+        }
+
+        /* Container do Chatbot */
+        .chatbot-container {
+            position: fixed;
+            bottom: 100px;
+            right: 25px;
+            width: 420px;
+            max-width: calc(100vw - 50px);
+            height: 600px;
+            max-height: calc(100vh - 150px);
+            background: var(--light);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 999;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Header */
+        .chat-header {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 12px;
+            height: 12px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Área de Mensagens */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f8fafc;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: var(--dark);
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(45deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .bot .avatar {
+            background: linear-gradient(45deg, var(--accent), var(--success));
+            color: white;
+        }
+
+        .user .avatar {
+            background: var(--gray);
+            color: white;
+        }
+
+        /* Área de Input */
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            min-height: 44px;
+            max-height: 120px;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 22px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: var(--primary);
+        }
+
+        .send-button {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary), var(--primary-dark));
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* File Upload */
+        .file-input {
+            display: none;
+        }
+
+        .file-button {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--gray);
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-button:hover {
+            background: var(--primary);
+        }
+
+        /* Loading Animation */
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--gray);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+            30% { transform: translateY(-10px); opacity: 1; }
+        }
+
+        /* Scrollbar */
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .chatbot-container {
+                bottom: 90px;
+                right: 10px;
+                left: 10px;
+                width: auto;
+                max-width: none;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden { display: none !important; }
+        
+        .math-result {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 5px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .excel-preview {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .excel-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .excel-preview th,
+        .excel-preview td {
+            border: 1px solid #d1d5db;
+            padding: 5px;
+            text-align: left;
+        }
+
+        .excel-preview th {
+            background: #f3f4f6;
+            font-weight: 600;
+        }
+
+        .download-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Botão Flutuante -->
+    <button class="chat-toggle" id="chatToggle">
+        🤖
+    </button>
+
+    <!-- Container do Chatbot -->
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chat-header">
+            <div class="header-title">🤖 IA Multifuncional</div>
+            <div class="header-subtitle">Matemática • Português • PDF • Excel</div>
+            <div class="status-indicator"></div>
+        </div>
+
+        <div class="messages-container" id="messagesContainer">
+            <div class="message bot">
+                <div class="avatar">🤖</div>
+                <div class="message-content">
+                    <strong>Olá! Sou sua IA assistente multifuncional!</strong><br><br>
+                    Posso ajudar você com:<br>
+                    📊 <strong>Matemática:</strong> Cálculos, equações, estatística<br>
+                    📝 <strong>Português:</strong> Gramática, ortografia, redação<br>
+                    📄 <strong>PDF:</strong> Resumos e análises<br>
+                    📈 <strong>Excel:</strong> Planilhas personalizadas<br><br>
+                    Como posso ajudar você hoje?
+                </div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="message bot">
+                <div class="avatar">🤖</div>
+                <div class="typing-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="file" class="file-input" id="fileInput" accept=".pdf,.txt,.csv,.xlsx,.xls">
+                <button class="file-button" id="fileButton" title="Enviar arquivo">📎</button>
+                <textarea class="message-input" id="messageInput" placeholder="Digite sua pergunta ou solicitação..." rows="1"></textarea>
+                <button class="send-button" id="sendButton">
+                    ➤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ChatbotIA {
+            constructor() {
+                this.isOpen = false;
+                this.initializeElements();
+                this.bindEvents();
+                this.mathParser = new MathParser();
+                this.portugueseHelper = new PortugueseHelper();
+                this.excelGenerator = new ExcelGenerator();
+            }
+
+            initializeElements() {
+                this.chatToggle = document.getElementById('chatToggle');
+                this.chatContainer = document.getElementById('chatbotContainer');
+                this.messagesContainer = document.getElementById('messagesContainer');
+                this.messageInput = document.getElementById('messageInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.fileInput = document.getElementById('fileInput');
+                this.fileButton = document.getElementById('fileButton');
+                this.typingIndicator = document.getElementById('typingIndicator');
+            }
+
+            bindEvents() {
+                this.chatToggle.addEventListener('click', () => this.toggleChat());
+                this.sendButton.addEventListener('click', () => this.sendMessage());
+                this.messageInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+                this.fileButton.addEventListener('click', () => this.fileInput.click());
+                this.fileInput.addEventListener('change', (e) => this.handleFileUpload(e));
+            }
+
+            toggleChat() {
+                this.isOpen = !this.isOpen;
+                this.chatContainer.style.display = this.isOpen ? 'flex' : 'none';
+                if (this.isOpen) {
+                    this.messageInput.focus();
+                }
+            }
+
+            async sendMessage() {
+                const message = this.messageInput.value.trim();
+                if (!message) return;
+
+                this.addMessage(message, 'user');
+                this.messageInput.value = '';
+                this.showTyping();
+
+                try {
+                    const response = await this.processMessage(message);
+                    this.hideTyping();
+                    this.addMessage(response, 'bot');
+                } catch (error) {
+                    this.hideTyping();
+                    this.addMessage('Desculpe, ocorreu um erro. Tente novamente.', 'bot');
+                }
+            }
+
+            async processMessage(message) {
+                const lowerMessage = message.toLowerCase();
+
+                // Matemática
+                if (this.isMathQuery(message)) {
+                    return this.mathParser.solve(message);
+                }
+
+                // Português
+                if (lowerMessage.includes('gramática') || lowerMessage.includes('português') || lowerMessage.includes('ortografia')) {
+                    return this.portugueseHelper.analyze(message);
+                }
+
+                // Excel
+                if (lowerMessage.includes('planilha') || lowerMessage.includes('excel') || lowerMessage.includes('tabela')) {
+                    return this.excelGenerator.create(message);
+                }
+
+                // Resposta geral inteligente
+                return this.generateSmartResponse(message);
+            }
+
+            isMathQuery(message) {
+                const mathPatterns = [
+                    /[\d+\-*/()^√]/,
+                    /\b(calcul|equação|resolver|somar|dividir|multiplicar|raiz|potência|logaritmo|seno|cosseno|tangente)\b/i,
+                    /\b(derivada|integral|limite|matriz|vetor|estatística|probabilidade)\b/i
+                ];
+                return mathPatterns.some(pattern => pattern.test(message));
+            }
+
+            async generateSmartResponse(message) {
+                // Simula uma resposta inteligente baseada em padrões
+                const responses = {
+                    greeting: [
+                        "Olá! Como posso ajudá-lo hoje?",
+                        "Oi! Estou aqui para ajudar com matemática, português, PDFs e planilhas!",
+                        "Olá! Qual é sua dúvida hoje?"
+                    ],
+                    help: [
+                        "Posso ajudar com:<br>• Cálculos matemáticos complexos<br>• Correções em português<br>• Resumos de PDF<br>• Criação de planilhas Excel",
+                        "Estou preparado para resolver problemas de matemática, ajudar com português, analisar documentos PDF e criar planilhas personalizadas."
+                    ],
+                    default: [
+                        "Interessante questão! Pode me dar mais detalhes sobre o que precisa?",
+                        "Vou ajudá-lo! Pode especificar melhor sua solicitação?",
+                        "Entendi. Pode me fornecer mais contexto sobre o que precisa?"
+                    ]
+                };
+
+                const lowerMessage = message.toLowerCase();
+                
+                if (lowerMessage.includes('olá') || lowerMessage.includes('oi') || lowerMessage.includes('hello')) {
+                    return this.randomResponse(responses.greeting);
+                }
+                
+                if (lowerMessage.includes('ajuda') || lowerMessage.includes('help')) {
+                    return this.randomResponse(responses.help);
+                }
+
+                return this.randomResponse(responses.default);
+            }
+
+            randomResponse(responses) {
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+
+            addMessage(content, type) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar';
+                avatar.textContent = type === 'bot' ? '🤖' : '👤';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.innerHTML = content;
+                
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(contentDiv);
+                
+                this.messagesContainer.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            showTyping() {
+                this.typingIndicator.style.display = 'block';
+                this.scrollToBottom();
+            }
+
+            hideTyping() {
+                this.typingIndicator.style.display = 'none';
+            }
+
+            scrollToBottom() {
+                setTimeout(() => {
+                    this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+                }, 100);
+            }
+
+            async handleFileUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                this.addMessage(`📎 Arquivo enviado: ${file.name}`, 'user');
+                this.showTyping();
+
+                try {
+                    let result;
+                    if (file.type === 'application/pdf') {
+                        result = await this.processPDF(file);
+                    } else if (file.type.includes('excel') || file.type.includes('spreadsheet')) {
+                        result = await this.processExcel(file);
+                    } else {
+                        result = await this.processTextFile(file);
+                    }
+                    
+                    this.hideTyping();
+                    this.addMessage(result, 'bot');
+                } catch (error) {
+                    this.hideTyping();
+                    this.addMessage('Erro ao processar o arquivo. Verifique se o formato é suportado.', 'bot');
+                }
+            }
+
+            async processPDF(file) {
+                // Simula processamento de PDF
+                return `📄 <strong>Resumo do PDF "${file.name}":</strong><br><br>
+                Arquivo processado com sucesso!<br>
+                • Páginas: ~${Math.floor(file.size / 1024)} páginas estimadas<br>
+                • Tamanho: ${(file.size / 1024 / 1024).toFixed(2)} MB<br><br>
+                <em>Nota: Em uma implementação real, seria feita a extração e análise do texto do PDF usando bibliotecas como PDF.js</em>`;
+            }
+
+            async processExcel(file) {
+                return `📊 <strong>Planilha "${file.name}" analisada:</strong><br><br>
+                • Formato detectado: Excel<br>
+                • Tamanho: ${(file.size / 1024).toFixed(2)} KB<br>
+                • Status: Pronto para análise<br><br>
+                Posso ajudar a criar uma nova planilha ou analisar os dados. O que você precisa?`;
+            }
+
+            async processTextFile(file) {
+                const text = await file.text();
+                const wordCount = text.split(/\s+/).length;
+                return `📝 <strong>Arquivo de texto "${file.name}":</strong><br><br>
+                • Palavras: ${wordCount}<br>
+                • Caracteres: ${text.length}<br>
+                • Linhas: ${text.split('\n').length}<br><br>
+                Posso fazer análise de texto, correções ou resumos. O que você precisa?`;
+            }
+        }
+
+        // Classe para cálculos matemáticos
+        class MathParser {
+            solve(expression) {
+                try {
+                    // Remove texto e extrai apenas expressões matemáticas
+                    const mathExpr = this.extractMath(expression);
+                    
+                    if (mathExpr) {
+                        const result = this.calculate(mathExpr);
+                        return `<div class="math-result">
+                            <strong>🔢 Resultado Matemático:</strong><br>
+                            <strong>Expressão:</strong> ${mathExpr}<br>
+                            <strong>Resultado:</strong> ${result}
+                        </div>`;
+                    }
+                    
+                    // Problemas matemáticos em texto
+                    return this.solveMathProblem(expression);
+                    
+                } catch (error) {
+                    return `❌ Erro no cálculo: ${error.message}`;
+                }
+            }
+
+            extractMath(text) {
+                const mathRegex = /[\d+\-*/()^√\s]+/g;
+                const matches = text.match(mathRegex);
+                if (matches) {
+                    return matches.join('').replace(/\s+/g, '');
+                }
+                return null;
+            }
+
+            calculate(expr) {
+                // Substitui símbolos matemáticos
+                expr = expr.replace(/\^/g, '**');
+                expr = expr.replace(/√/g, 'Math.sqrt');
+                
+                // Validação de segurança
+                if (!/^[\d+\-*/.()√\s]+$/.test(expr)) {
+                    throw new Error('Expressão matemática inválida');
+                }
+                
+                return Function('"use strict"; return (' + expr + ')')();
+            }
+
+            solveMathProblem(problem) {
+                const lowerProblem = problem.toLowerCase();
+                
+                if (lowerProblem.includes('área') && lowerProblem.includes('círculo')) {
+                    return `📐 <strong>Área do Círculo:</strong><br>
+                    Fórmula: A = π × r²<br>
+                    Onde r é o raio do círculo.<br>
+                    Exemplo: Para r = 5, A = π × 25 ≈ 78.54`;
+                }
+                
+                if (lowerProblem.includes('teorema') && lowerProblem.includes('pitágoras')) {
+                    return `📐 <strong>Teorema de Pitágoras:</strong><br>
+                    a² + b² = c²<br>
+                    Onde c é a hipotenusa e a, b são os catetos.`;
+                }
+                
+                return `🧮 <strong>Problema Matemático Identificado!</strong><br><br>
+                Para resolver problemas matemáticos complexos, forneça:<br>
+                • Dados numéricos específicos<br>
+                • Tipo de cálculo desejado<br>
+                • Fórmulas se conhecidas<br><br>
+                Exemplo: "Calcule a área de um círculo com raio 10"`;
+            }
+        }
+
+        // Classe para ajuda em português
+        class PortugueseHelper {
+            analyze(text) {
+                const analysis = {
+                    words: text.split(/\s+/).length,
+                    characters: text.length,
+                    sentences: text.split(/[.!?]+/).length - 1,
+                    paragraphs: text.split(/\n\s*\n/).length
+                };
+
+                return `📝 <strong>Análise do Texto em Português:</strong><br><br>
+                📊 <strong>Estatísticas:</strong><br>
+                • Palavras: ${analysis.words}<br>
+                • Caracteres: ${analysis.characters}<br>
+                • Frases: ${analysis.sentences}<br>
+                • Parágrafos: ${analysis.paragraphs}<br><br>
+                
+                💡 <strong>Posso ajudar com:</strong><br>
+                • Correção ortográfica<br>
+                • Melhoria na redação<br>
+                • Análise gramatical<br>
+                • Sugestões de estilo<br><br>
+                
+                Digite seu texto para análise detalhada!`;
+            }
+        }
+
+        // Classe para geração de planilhas Excel
+        class ExcelGenerator {
+            create(request) {
+                const lowerRequest = request.toLowerCase();
+                
+                if (lowerRequest.includes('orçamento')) {
+                    return this.createBudgetTemplate();
+                }
+                
+                if (lowerRequest.includes('vendas')) {
+                    return this.createSalesTemplate();
+                }
+                
+                if (lowerRequest.includes('estoque')) {
+                    return this.createInventoryTemplate();
+                }
+                
+                return this.createGenericTemplate(request);
+            }
+
+            createBudgetTemplate() {
+                return `<div class="excel-preview">
+                    <strong>📊 Planilha de Orçamento Criada!</strong><br><br>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Categoria</th>
+                                <th>Valor Previsto</th>
+                                <th>Valor Real</th>
+                                <th>Diferença</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Receitas</td>
+                                <td>Entrada</td>
+                                <td>R$ 5.000,00</td>
+                                <td>R$ 4.800,00</td>
+                                <td>-R$ 200,00</td>
+                            </tr>
+                            <tr>
+                                <td>Despesas Fixas</td>
+                                <td>Saída</td>
+                                <td>R$ 2.000,00</td>
+                                <td>R$ 2.100,00</td>
+                                <td>+R$ 100,00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button class="download-btn" onclick="downloadExcel('orcamento')">📥 Baixar Excel</button>
+                </div>`;
+            }
+
+            createSalesTemplate() {
+                return `<div class="excel-preview">
+                    <strong>📈 Planilha de Vendas Criada!</strong><br><br>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Cliente</th>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Valor Unit.</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>27/09/2025</td>
+                                <td>Cliente A</td>
+                                <td>Produto X</td>
+                                <td>10</td>
+                                <td>R$ 50,00</td>
+                                <td>R$ 500,00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button class="download-btn" onclick="downloadExcel('vendas')">📥 Baixar Excel</button>
+                </div>`;
+            }
+
+            createInventoryTemplate() {
+                return `<div class="excel-preview">
+                    <strong>📦 Planilha de Estoque Criada!</strong><br><br>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Estoque Atual</th>
+                                <th>Estoque Mín.</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>001</td>
+                                <td>Produto A</td>
+                                <td>Categoria 1</td>
+                                <td>50</td>
+                                <td>20</td>
+                                <td>OK</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button class="download-btn" onclick="downloadExcel('estoque')">📥 Baixar Excel</button>
+                </div>`;
+            }
+
+            createGenericTemplate(request) {
+                return `📊 <strong>Planilha Personalizada</strong><br><br>
+                Posso criar planilhas para:<br>
+                • 💰 Controle financeiro<br>
+                • 📈 Análise de vendas<br>
+                • 📦 Gestão de estoque<br>
+                • 👥 Cadastro de clientes<br>
+                • 📅 Cronogramas<br>
+                • 📊 Dashboard de KPIs<br><br>
+                Especifique melhor sua necessidade para criar uma planilha personalizada!`;
+            }
+        }
+
+        // Função para download de Excel (simulada)
+        function downloadExcel(type) {
+            const data = {
+                orcamento: [
+                    ['Item', 'Categoria', 'Valor Previsto', 'Valor Real', 'Diferença'],
+                    ['Receitas', 'Entrada', 'R$ 5.000,00', 'R$ 4.800,00', '-R$ 200,00'],
+                    ['Despesas Fixas', 'Saída', 'R$ 2.000,00', 'R$ 2.100,00', '+R$ 100,00'],
+                    ['Despesas Variáveis', 'Saída', 'R$ 1.500,00', 'R$ 1.400,00', '-R$ 100,00'],
+                    ['Investimentos', 'Saída', 'R$ 1.000,00', 'R$ 800,00', '-R$ 200,00'],
+                    ['', '', '', '', ''],
+                    ['SALDO FINAL', '', 'R$ 500,00', 'R$ 500,00', 'R$ 0,00']
+                ],
+                vendas: [
+                    ['Data', 'Cliente', 'Produto', 'Quantidade', 'Valor Unit.', 'Total'],
+                    ['27/09/2025', 'Cliente A', 'Produto X', '10', 'R$ 50,00', 'R$ 500,00'],
+                    ['27/09/2025', 'Cliente B', 'Produto Y', '5', 'R$ 80,00', 'R$ 400,00'],
+                    ['28/09/2025', 'Cliente C', 'Produto Z', '15', 'R$ 30,00', 'R$ 450,00'],
+                    ['28/09/2025', 'Cliente A', 'Produto X', '8', 'R$ 50,00', 'R$ 400,00'],
+                    ['', '', '', '', 'TOTAL:', 'R$ 1.750,00']
+                ],
+                estoque: [
+                    ['Código', 'Produto', 'Categoria', 'Estoque Atual', 'Estoque Mín.', 'Status'],
+                    ['001', 'Produto A', 'Categoria 1', '50', '20', 'OK'],
+                    ['002', 'Produto B', 'Categoria 1', '15', '20', 'BAIXO'],
+                    ['003', 'Produto C', 'Categoria 2', '100', '30', 'OK'],
+                    ['004', 'Produto D', 'Categoria 2', '5', '25', 'CRÍTICO']
+                ]
+            };
+
+            const csvContent = data[type].map(row => row.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${type}_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Inicialização do Chatbot
+        document.addEventListener('DOMContentLoaded', function() {
+            new ChatbotIA();
+            
+            // Adiciona funcionalidades extras
+            addAdvancedFeatures();
+        });
+
+        function addAdvancedFeatures() {
+            // Auto-resize do textarea
+            const textarea = document.getElementById('messageInput');
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+
+            // Comandos especiais
+            window.executeCommand = function(command, params) {
+                const chatbot = window.chatbotInstance;
+                if (!chatbot) return;
+
+                switch(command) {
+                    case 'clear':
+                        chatbot.clearMessages();
+                        break;
+                    case 'help':
+                        chatbot.showHelp();
+                        break;
+                    case 'calc':
+                        chatbot.calculate(params);
+                        break;
+                }
+            };
+
+            // Atalhos de teclado
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'm') {
+                    e.preventDefault();
+                    document.getElementById('chatToggle').click();
+                }
+                
+                if (e.ctrlKey && e.key === 'l') {
+                    e.preventDefault();
+                    const chatbot = document.querySelector('.chatbot-container');
+                    if (chatbot.style.display === 'flex') {
+                        executeCommand('clear');
+                    }
+                }
+            });
+        }
+
+        // Extensões avançadas do ChatbotIA
+        ChatbotIA.prototype.clearMessages = function() {
+            this.messagesContainer.innerHTML = `
+                <div class="message bot">
+                    <div class="avatar">🤖</div>
+                    <div class="message-content">
+                        Conversa limpa! Como posso ajudar você?
+                    </div>
+                </div>
+            `;
+        };
+
+        ChatbotIA.prototype.showHelp = function() {
+            const helpMessage = `
+                <strong>🚀 Comandos e Funcionalidades:</strong><br><br>
+                
+                <strong>📊 Matemática:</strong><br>
+                • "Calcule 2+2*5" - Cálculos básicos<br>
+                • "Resolver equação x²+5x+6=0" - Equações<br>
+                • "Área do círculo raio 10" - Geometria<br>
+                • "Derivada de x²+3x" - Cálculo<br><br>
+                
+                <strong>📝 Português:</strong><br>
+                • "Corrija este texto: [texto]" - Correção<br>
+                • "Sinônimos de feliz" - Vocabulário<br>
+                • "Como escrever um email formal" - Redação<br><br>
+                
+                <strong>📄 PDF:</strong><br>
+                • Envie um arquivo PDF para resumo<br>
+                • "Extrair texto do PDF" - Análise<br><br>
+                
+                <strong>📈 Excel:</strong><br>
+                • "Criar planilha de orçamento" - Templates<br>
+                • "Planilha de vendas" - Relatórios<br>
+                • "Controle de estoque" - Gestão<br><br>
+                
+                <strong>⌨️ Atalhos:</strong><br>
+                • Ctrl+M - Abrir/fechar chat<br>
+                • Ctrl+L - Limpar conversa<br>
+                • Enter - Enviar mensagem
+            `;
+            this.addMessage(helpMessage, 'bot');
+        };
+
+        ChatbotIA.prototype.calculate = function(expression) {
+            try {
+                const result = this.mathParser.solve(expression);
+                this.addMessage(result, 'bot');
+            } catch (error) {
+                this.addMessage(`❌ Erro no cálculo: ${error.message}`, 'bot');
+            }
+        };
+
+        // Melhorias na classe MathParser
+        MathParser.prototype.solveMathProblem = function(problem) {
+            const lowerProblem = problem.toLowerCase();
+            
+            // Equações quadráticas
+            if (lowerProblem.includes('equação') && (lowerProblem.includes('²') || lowerProblem.includes('quadrática'))) {
+                return this.solveQuadraticEquation(problem);
+            }
+            
+            // Geometria
+            if (lowerProblem.includes('área')) {
+                return this.solveAreaProblem(problem);
+            }
+            
+            // Trigonometria
+            if (lowerProblem.includes('seno') || lowerProblem.includes('cosseno') || lowerProblem.includes('tangente')) {
+                return this.solveTrigonometry(problem);
+            }
+            
+            // Estatística
+            if (lowerProblem.includes('média') || lowerProblem.includes('mediana') || lowerProblem.includes('estatística')) {
+                return this.solveStatistics(problem);
+            }
+            
+            // Conversões
+            if (lowerProblem.includes('converter') || lowerProblem.includes('conversão')) {
+                return this.solveConversion(problem);
+            }
+            
+            return `🧮 <strong>Problema Matemático Identificado!</strong><br><br>
+                Tipos de problemas que posso resolver:<br>
+                • 🔢 Cálculos aritméticos<br>
+                • 📐 Geometria (áreas, volumes, perímetros)<br>
+                • 📊 Equações (lineares, quadráticas)<br>
+                • 📈 Funções e gráficos<br>
+                • 🎯 Trigonometria<br>
+                • 📊 Estatística básica<br>
+                • 🔄 Conversões de unidades<br><br>
+                Forneça dados específicos para uma solução detalhada!`;
+        };
+
+        MathParser.prototype.solveQuadraticEquation = function(problem) {
+            return `<div class="math-result">
+                <strong>📐 Equação Quadrática (ax² + bx + c = 0):</strong><br><br>
+                <strong>Fórmula de Bhaskara:</strong><br>
+                x = (-b ± √(b² - 4ac)) / 2a<br><br>
+                <strong>Passos para resolver:</strong><br>
+                1. Identifique os coeficientes a, b, c<br>
+                2. Calcule o discriminante: Δ = b² - 4ac<br>
+                3. Se Δ > 0: duas raízes reais<br>
+                4. Se Δ = 0: uma raiz real<br>
+                5. Se Δ < 0: sem raízes reais<br><br>
+                <strong>Exemplo:</strong> x² - 5x + 6 = 0<br>
+                a=1, b=-5, c=6<br>
+                Δ = 25 - 24 = 1<br>
+                x₁ = (5+1)/2 = 3<br>
+                x₂ = (5-1)/2 = 2
+            </div>`;
+        };
+
+        MathParser.prototype.solveAreaProblem = function(problem) {
+            const shapes = {
+                'círculo': 'A = π × r²',
+                'quadrado': 'A = l²',
+                'retângulo': 'A = base × altura',
+                'triângulo': 'A = (base × altura) / 2',
+                'trapézio': 'A = ((B + b) × h) / 2'
+            };
+            
+            let formulas = '<strong>📐 Fórmulas de Área:</strong><br><br>';
+            for (const [shape, formula] of Object.entries(shapes)) {
+                formulas += `<strong>${shape.charAt(0).toUpperCase() + shape.slice(1)}:</strong> ${formula}<br>`;
+            }
+            
+            return `<div class="math-result">${formulas}</div>`;
+        };
+
+        MathParser.prototype.solveTrigonometry = function(problem) {
+            return `<div class="math-result">
+                <strong>📐 Trigonometria:</strong><br><br>
+                <strong>Funções básicas:</strong><br>
+                • sen(θ) = cateto oposto / hipotenusa<br>
+                • cos(θ) = cateto adjacente / hipotenusa<br>
+                • tan(θ) = cateto oposto / cateto adjacente<br><br>
+                
+                <strong>Identidades fundamentais:</strong><br>
+                • sen²(θ) + cos²(θ) = 1<br>
+                • tan(θ) = sen(θ) / cos(θ)<br><br>
+                
+                <strong>Ângulos especiais:</strong><br>
+                • 30°: sen=1/2, cos=√3/2, tan=√3/3<br>
+                • 45°: sen=√2/2, cos=√2/2, tan=1<br>
+                • 60°: sen=√3/2, cos=1/2, tan=√3
+            </div>`;
+        };
+
+        MathParser.prototype.solveStatistics = function(problem) {
+            return `<div class="math-result">
+                <strong>📊 Estatística Básica:</strong><br><br>
+                <strong>Medidas de tendência central:</strong><br>
+                • <strong>Média:</strong> soma dos valores / número de valores<br>
+                • <strong>Mediana:</strong> valor central dos dados ordenados<br>
+                • <strong>Moda:</strong> valor mais frequente<br><br>
+                
+                <strong>Medidas de dispersão:</strong><br>
+                • <strong>Amplitude:</strong> maior - menor valor<br>
+                • <strong>Desvio padrão:</strong> √(Σ(xi - x̄)² / n)<br>
+                • <strong>Variância:</strong> (desvio padrão)²<br><br>
+                
+                Forneça seus dados para cálculos específicos!
+            </div>`;
+        };
+
+        MathParser.prototype.solveConversion = function(problem) {
+            return `<div class="math-result">
+                <strong>🔄 Conversões Comuns:</strong><br><br>
+                <strong>Comprimento:</strong><br>
+                • 1 metro = 100 cm = 1000 mm<br>
+                • 1 km = 1000 m<br>
+                • 1 polegada = 2,54 cm<br><br>
+                
+                <strong>Peso:</strong><br>
+                • 1 kg = 1000 g<br>
+                • 1 tonelada = 1000 kg<br>
+                • 1 libra ≈ 0,45 kg<br><br>
+                
+                <strong>Temperatura:</strong><br>
+                • °C para °F: (°C × 9/5) + 32<br>
+                • °F para °C: (°F - 32) × 5/9<br>
+                • Kelvin = °C + 273,15
+            </div>`;
+        };
+
+        // Melhorias na classe PortugueseHelper
+        PortugueseHelper.prototype.analyze = function(text) {
+            const lowerText = text.toLowerCase();
+            
+            // Correção ortográfica
+            if (lowerText.includes('corrija') || lowerText.includes('correção')) {
+                return this.spellCheck(text);
+            }
+            
+            // Sinônimos
+            if (lowerText.includes('sinônimo')) {
+                return this.findSynonyms(text);
+            }
+            
+            // Gramática
+            if (lowerText.includes('gramática')) {
+                return this.grammarHelp();
+            }
+            
+            // Redação
+            if (lowerText.includes('redação') || lowerText.includes('texto') || lowerText.includes('escrever')) {
+                return this.writingHelp();
+            }
+            
+            // Análise geral
+            return this.generalAnalysis(text);
+        };
+
+        PortugueseHelper.prototype.spellCheck = function(text) {
+            return `📝 <strong>Correção Ortográfica:</strong><br><br>
+                <strong>Dicas principais:</strong><br>
+                • Use acentos corretamente (à, é, ô)<br>
+                • Cuidado com: mas/mais, onde/aonde<br>
+                • S ou Z: pesquisar, realizar<br>
+                • Ç ou SS: exceção, expressão<br><br>
+                
+                <strong>Erros comuns:</strong><br>
+                ❌ "Mais" (quantidade) → ✅ "Mas" (oposição)<br>
+                ❌ "A cerca de" → ✅ "Acerca de"<br>
+                ❌ "Por que" (junto) → ✅ "Porque" (explicação)<br><br>
+                
+                Cole seu texto para correção específica!`;
+        };
+
+        PortugueseHelper.prototype.findSynonyms = function(text) {
+            const synonyms = {
+                'feliz': ['alegre', 'contente', 'satisfeito', 'radiante'],
+                'triste': ['melancólico', 'abatido', 'deprimido', 'aflito'],
+                'grande': ['enorme', 'imenso', 'gigantesco', 'colossal'],
+                'pequeno': ['diminuto', 'minúsculo', 'reduzido', 'compacto'],
+                'bonito': ['belo', 'formoso', 'atraente', 'encantador']
+            };
+            
+            let result = '📚 <strong>Sinônimos:</strong><br><br>';
+            for (const [word, syns] of Object.entries(synonyms)) {
+                result += `<strong>${word}:</strong> ${syns.join(', ')}<br>`;
+            }
+            
+            return result;
+        };
+
+        PortugueseHelper.prototype.grammarHelp = function() {
+            return `📖 <strong>Ajuda Gramatical:</strong><br><br>
+                <strong>Classes de Palavras:</strong><br>
+                • Substantivo: nomeia seres, objetos<br>
+                • Adjetivo: caracteriza o substantivo<br>
+                • Verbo: indica ação, estado<br>
+                • Advérbio: modifica verbo, adjetivo<br><br>
+                
+                <strong>Concordância:</strong><br>
+                • Nominal: adjetivo concorda com substantivo<br>
+                • Verbal: verbo concorda com sujeito<br><br>
+                
+                <strong>Regência:</strong><br>
+                • Verbal: relação verbo-complemento<br>
+                • Nominal: relação nome-complemento`;
+        };
+
+        PortugueseHelper.prototype.writingHelp = function() {
+            return `✍️ <strong>Guia de Redação:</strong><br><br>
+                <strong>Estrutura do texto:</strong><br>
+                1. <strong>Introdução:</strong> apresente o tema<br>
+                2. <strong>Desenvolvimento:</strong> argumente, exemplifique<br>
+                3. <strong>Conclusão:</strong> finalize, proponha soluções<br><br>
+                
+                <strong>Dicas importantes:</strong><br>
+                • Use conectivos (portanto, além disso)<br>
+                • Varie o vocabulário<br>
+                • Seja claro e objetivo<br>
+                • Revise sempre o texto<br><br>
+                
+                <strong>Tipos de texto:</strong><br>
+                • Narrativo, descritivo, dissertativo<br>
+                • Argumentativo, injuntivo, expositivo`;
+        };
+
+        PortugueseHelper.prototype.generalAnalysis = function(text) {
+            const analysis = {
+                words: text.split(/\s+/).length,
+                characters: text.length,
+                sentences: text.split(/[.!?]+/).length - 1,
+                paragraphs: text.split(/\n\s*\n/).length
+            };
+
+            return `📊 <strong>Análise Textual:</strong><br><br>
+                <strong>Estatísticas:</strong><br>
+                • Palavras: ${analysis.words}<br>
+                • Caracteres: ${analysis.characters}<br>
+                • Frases: ${analysis.sentences}<br>
+                • Parágrafos: ${analysis.paragraphs}<br><br>
+                
+                <strong>Classificação por extensão:</strong><br>
+                • ${analysis.words < 50 ? 'Texto curto' : analysis.words < 200 ? 'Texto médio' : 'Texto longo'}<br><br>
+                
+                <strong>Posso ajudar com:</strong><br>
+                • Correção e revisão<br>
+                • Melhoria do estilo<br>
+                • Estruturação do conteúdo<br>
+                • Adequação ao público-alvo`;
+        };
+
+        // Salvar instância global para comandos
+        document.addEventListener('DOMContentLoaded', function() {
+            window.chatbotInstance = new ChatbotIA();
+        });
+    </script>
+</body>
+</html>
